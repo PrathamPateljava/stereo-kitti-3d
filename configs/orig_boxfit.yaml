@@ -1,0 +1,76 @@
+# Paths are picked by environment: "colab" when /content exists, otherwise "local".
+# Relative paths resolve against the repo root. CLI flags (--data-root, --output-root) override.
+colab:
+  data_root: /content/kitti                                   # fast VM disk, rebuilt each session
+  zips_dir: /content/kitti_zips                               # temporary download location
+  output_root: /content/drive/MyDrive/stereo3d-kitti/outputs  # persists across sessions
+  drive_cache: /content/drive/MyDrive/stereo3d-kitti/data_cache
+local:
+  data_root: ~/data/kitti
+  zips_dir: ~/data/kitti_zips
+  output_root: ./outputs
+  drive_cache: null
+
+# Direct links from the KITTI download pages (free registration required).
+# If a link stops working, copy the current one from the KITTI website.
+urls:
+  calib: https://s3.eu-central-1.amazonaws.com/avg-kitti/data_object_calib.zip
+  label_2: https://s3.eu-central-1.amazonaws.com/avg-kitti/data_object_label_2.zip
+  image_2: https://s3.eu-central-1.amazonaws.com/avg-kitti/data_object_image_2.zip
+  image_3: https://s3.eu-central-1.amazonaws.com/avg-kitti/data_object_image_3.zip
+  stereo2015: https://s3.eu-central-1.amazonaws.com/avg-kitti/data_scene_flow.zip
+
+# Right images are only needed where depth is computed (the validation frames).
+right_images: val          # val | all
+
+stereo:
+  method: sgbm             # sgbm now; bm / sgm get registered in stereo3d/stereo/ as you build them
+  num_disparities: 192     # must be divisible by 16
+  block_size: 5
+  uniqueness: 10
+  bm:                      # block matching (methods "bm" = SAD, "bm_census")
+    window: 9              # aggregation window side, odd
+    census_window: [7, 9]  # h, w (62 bits)
+    lr_check: true
+    lr_tol: 1.0            # px
+    subpixel: true
+  sgm:                     # methods "sgm" (census, 8 paths), "sgm4" (4 paths), "sgm_sad"
+    cost: census           # census | sad
+    census_window: [7, 9]
+    sad_window: 5
+    paths: 8
+    # p1 / p2 default per cost: census 10 / 120, sad 8 / 32 (set here to override both)
+    subpixel: true
+    lr_check: true
+    lr_tol: 1.0
+    median: true           # 3x3 median on the disparity before the LR check
+    uniqueness: 0          # % margin over the runner-up (OpenCV uniquenessRatio); 0 = off, sgm_filt uses 10
+    speckle_size: 0        # drop connected regions smaller than this (px); 0 = off, sgm_speckle/sgm_filt use 100
+    speckle_range: 2       # px disparity step allowed inside one region
+
+detector:
+  name: frcnn_v2_coco
+  score_thresh: 0.3
+  classes: [car]
+
+pointcloud:
+  max_depth: 80.0          # metres; points beyond are dropped
+
+boxfit:
+  box_shrink: 0.1          # trim each 2D box side by this fraction before cropping the frustum
+  ground_iters: 200
+  ground_thresh: 0.08      # metres, RANSAC inlier distance
+  min_height: 0.2          # keep points this far above ground ...
+  max_height: 2.5          # ... and below this
+  dbscan_eps: 0.5
+  dbscan_min_samples: 10
+  max_points: 4000         # subsample frustum points before clustering
+  min_points: 20           # fewer than this -> prior-only fallback box
+  lshape_step_deg: 1.0
+  fit_method: lshape       # lshape (closeness criterion) | pca (principal-axis ablation)
+  heading_prior: true      # pick front/back by lateral position (learned from train labels)
+  occlusion_mask: false    # drop pixels inside a nearer detection's 2D box (stops occluder merging)
+  occlusion_margin: 1.0    # m of reference depth that counts as nearer
+  extent_pct: 0.0          # L-shape edges at 2nd/98th percentile, not min/max (0 = original)
+                           # chosen on 300 train frames: scripts/tune_boxfit.py
+  default_car_dims: [1.53, 1.63, 3.88]   # h, w, l in metres; replaced by training-label means at run time

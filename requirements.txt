@@ -1,0 +1,12 @@
+# Colab already ships all of these; install locally with:  pip install -r requirements.txt
+numpy
+opencv-python
+scipy
+scikit-learn
+scikit-image   # used by the KITTI evaluator
+numba          # used by the KITTI evaluator
+matplotlib
+pyyaml
+tqdm
+torch
+torchvision

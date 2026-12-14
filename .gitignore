@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+outputs/
+third_party/
+*.zip
+*.part
+.ipynb_checkpoints/
+.DS_Store
+.venv/
+#report and presentation
+report/
+presentation/
+# raw KITTI data (symlinked into ~/data/kitti)
+data_object_calib/
+data_object_image_2/
+data_object_image_3/
+data_scene_flow/
+devkit_object/
+training/
