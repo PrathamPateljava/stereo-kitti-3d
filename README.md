@@ -3,6 +3,11 @@
 CS 5330 project. Stereo depth (Part A, implemented from scratch) → pseudo-LiDAR point cloud →
 3D boxes fitted inside 2D-detection frusta (Part B) → KITTI AP_R40.
 
+## Deliverables
+
+- **Report:** [report/report.pdf](report/report.pdf): detailed write-up of the method, experiments and findings (NeurIPS 2020 format)
+- **Code:** this repository; `demo.py` for a quick demo, `reproduce.py` to reproduce every result
+
 ## Quick demo (no dataset needed)
 
 ```bash
