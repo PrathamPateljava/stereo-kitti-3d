@@ -65,21 +65,44 @@ scripts/
   run_baseline.py           end-to-end predictions in KITTI format
   evaluate.py               AP_R40 (2D / BEV / 3D / AOS) for a run
 tests/run_tests.py          offline tests on a ray-traced synthetic stereo scene
-notebooks/colab_runner.ipynb
+notebooks/colab_runner.ipynb  optional Colab runner
 ```
 
-## Colab (main workflow)
+## Setup (local, how the results were produced)
 
-1. Push this folder to GitHub (or upload it to `MyDrive/stereo3d-kitti/code`).
-2. Open `notebooks/colab_runner.ipynb` in Colab with a GPU runtime and run it top to bottom.
+All experiments ran locally on a MacBook Air (CPU only, Python 3.14 virtualenv).
 
-The first `stage_kitti.py` run downloads about 26 GB on the Colab VM (not your Drive), keeps only
-the training calib/labels/left images, the right images for the 3,769 validation frames, and the
-Stereo 2015 training set, then writes one tar to `MyDrive/stereo3d-kitti/data_cache/`.
-Later sessions restore that tar instead of downloading. Use `right_images: all` in the config
-if you want every right image (larger tar).
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python tests/run_tests.py          # offline tests, no data needed
+```
 
-Everything you produce goes to `MyDrive/stereo3d-kitti/outputs/`:
+Download from the KITTI website (free registration): the 3D object `calib`, `label_2`, `image_2`
+and `image_3` zips, and the Stereo 2015 `data_scene_flow` zip. Then either let the staging script
+unpack them:
+
+```bash
+python scripts/stage_kitti.py --zips-dir ~/Downloads/kitti
+```
+
+or unzip them yourself into this layout (folders can be symlinks):
+
+```
+~/data/kitti/object/training/{calib, label_2, image_2, image_3}
+~/data/kitti/stereo2015/training/{image_2, image_3, disp_occ_0, disp_noc_0, obj_map}
+```
+
+Paths are set under `local:` in `configs/default.yaml` (`data_root: ~/data/kitti`,
+`output_root: ./outputs`). The train/val split files are already in `splits/`. Then check the setup
+and run everything:
+
+```bash
+python scripts/sanity_check.py --n 3
+python reproduce.py
+```
+
+Everything produced goes to `outputs/`:
 
 ```
 outputs/disparity/<method>/<id>.png     cached disparities (KITTI format: disp * 256)
@@ -87,19 +110,15 @@ outputs/detections/<detector>/<id>.txt  cached 2D detections
 outputs/preds/<run>/data/<id>.txt       KITTI-format 3D predictions
 outputs/preds/<run>/run.json            config + timing for the run
 outputs/preds/<run>/eval_val_<n>.txt    evaluator output
-outputs/figures/                        sanity-check and report figures
+outputs/stereo2015/<method>/            Stereo 2015 disparities and metrics
+outputs/analysis/                       analysis JSONs and summary.md
 ```
 
-## Local (MacBook)
+## Colab (optional)
 
-```bash
-pip install -r requirements.txt
-python tests/run_tests.py                      # no data needed
-python scripts/get_splits.py
-python scripts/stage_kitti.py --zips-dir ~/Downloads/kitti   # if you already have the zips
-python scripts/sanity_check.py --n 3
-```
-Local paths default to `~/data/kitti` and `./outputs` (see `configs/default.yaml`).
+`notebooks/colab_runner.ipynb` runs the same pipeline on Colab; the config switches to its
+`colab:` paths automatically. `stage_kitti.py` downloads the zips on the VM and caches a tar on
+Google Drive so later sessions skip the download.
 
 ## Stereo matchers
 
@@ -116,12 +135,7 @@ python scripts/eval_stereo.py --methods sgbm bm bm_census sgm sgm4 sgm_sad sgm_s
 ```
 Detections are reused from the cache, so only stereo and box fitting re-run.
 
-## Deliverables
+## Ablation configs
 
-- `report/report.pdf` (submitted) and `report/report.docx`, NeurIPS 2020 layout; `report/report.tex` holds the
-  same text for the LaTeX template, with its figures in `report/figures/`.
-- `presentation/slides.pptx`: 4-slide talk with the speaking script in the notes;
-  `presentation/gallery/`: stereo-only 3D detection images.
-- Ablations: PCA box fit `--config configs/pca.yaml`, original (non-robust) box fit
-  `--config configs/orig_boxfit.yaml`, disparity-bias correction `scripts/calibrate_disparity.py` then
-  `run_baseline.py --disp-correction fit|far`.
+PCA box fit: `--config configs/pca.yaml`; original (non-robust) box fit: `--config configs/orig_boxfit.yaml`;
+disparity-bias correction: `scripts/calibrate_disparity.py`, then `run_baseline.py --disp-correction fit|far`.
