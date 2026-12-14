@@ -142,5 +142,5 @@ Detections are reused from the cache, so only stereo and box fitting re-run.
 
 ## Ablation configs
 
-PCA box fit: `--config configs/pca.yaml`; original (non-robust) box fit: `--config configs/orig_boxfit.yaml`;
+PCa box fit: `--config configs/pca.yaml`; original (non-robust) box fit: `--config configs/orig_boxfit.yaml`;
 disparity-bias correction: `scripts/calibrate_disparity.py`, then `run_baseline.py --disp-correction fit|far`.
